@@ -1,0 +1,9 @@
+[
+  {
+    "id": 0,
+    "pattern": "Two Pointers",
+    "mental_model": "Use two indices to traverse array from both ends.",
+    "common_mistake": "Forgetting to move pointers correctly.",
+    "problem": "Find all pairs in sorted array whose sum is target."
+  }
+]

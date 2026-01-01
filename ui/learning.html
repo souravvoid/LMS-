@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Babua LMS - Learning</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    body { font-family: Arial, sans-serif; padding: 2rem; }
+    #learning-screen { display: flex; gap: 2rem; }
+    #pattern-container, #editor-container { flex: 1; border: 1px solid #ccc; padding: 1rem; border-radius: 8px; }
+    textarea { width: 100%; font-family: monospace; padding: 0.5rem; }
+    button { margin-top: 0.5rem; padding: 0.5rem 1rem; }
+    pre { background: #f4f4f4; padding: 1rem; border-radius: 5px; }
+  </style>
+</head>
+<body>
+
+<h1>Babua LMS - Free DSA Learning</h1>
+<div id="learning-screen">
+  <!-- Pattern -->
+  <div id="pattern-container">
+    <h2 id="pattern-name">Loading...</h2>
+    <p><b>Mental Model:</b> <span id="mental-model"></span></p>
+    <p><b>Common Mistakes:</b> <span id="common-mistake"></span></p>
+    <p><b>Problem:</b> <span id="problem"></span></p>
+  </div>
+
+  <!-- Code editor & output -->
+  <div id="editor-container">
+    <textarea id="code-editor" rows="12" placeholder="Write Python code here..."></textarea>
+    <button id="run-btn">Run Code</button>
+    <h3>Output:</h3>
+    <pre id="output"></pre>
+
+    <textarea id="reflection" rows="4" placeholder="Explain your approach..."></textarea>
+    <button id="submit-reflection">Submit Reflection</button>
+
+    <h4 id="progress">Completed patterns: 0</h4>
+
+    <div style="margin-top:1rem;">
+      <button id="prev-btn">Previous</button>
+      <button id="next-btn">Next</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const backendUrl = "http://127.0.0.1:8000";
+let currentPatternId = 0;
+let userId = "user1";
+
+// Fetch and render pattern
+async function loadPattern(id) {
+  try {
+    const res = await fetch(`${backendUrl}/content/dsa_patterns?pattern_id=${id}`);
+    if (!res.ok) {
+      console.error("Pattern fetch failed", res.status);
+      document.getElementById("pattern-name").innerText = "Pattern not found";
+      return;
+    }
+    const data = await res.json();
+    console.log(data.pattern); // debug
+    const p = data.pattern;
+
+    document.getElementById("pattern-name").innerText = p.pattern;
+    document.getElementById("mental-model").innerText = p.mental_model;
+    document.getElementById("common-mistake").innerText = p.common_mistake;
+    document.getElementById("problem").innerText = p.problem;
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// Run code via backend
+async function runCode() {
+  const code = document.getElementById("code-editor").value;
+  try {
+    const res = await fetch(`${backendUrl}/run/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code })
+    });
+    const data = await res.json();
+    document.getElementById("output").innerText = data.output || data.error;
+  } catch (err) {
+    console.error(err);
+    document.getElementById("output").innerText = "Execution failed";
+  }
+}
+
+// Submit reflection
+async function submitReflection() {
+  const reflectionText = document.getElementById("reflection").value;
+  try {
+    await fetch(`${backendUrl}/reflect/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user_id: userId,
+        pattern_id: currentPatternId,
+        reflection_text: reflectionText
+      })
+    });
+    alert("Reflection saved!");
+    loadProgress();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// Load progress
+async function loadProgress() {
+  try {
+    const res = await fetch(`${backendUrl}/reflect/`);
+    const data = await res.json();
+    const userProgress = data.filter(r => r.user_id === userId).map(r => r.pattern_id);
+    document.getElementById("progress").innerText = `Completed patterns: ${userProgress.join(", ")}`;
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// Navigation buttons
+document.getElementById("next-btn").addEventListener("click", () => {
+  currentPatternId++;
+  loadPattern(currentPatternId);
+});
+document.getElementById("prev-btn").addEventListener("click", () => {
+  if (currentPatternId > 0) currentPatternId--;
+  loadPattern(currentPatternId);
+});
+
+// Event listeners
+document.getElementById("run-btn").addEventListener("click", runCode);
+document.getElementById("submit-reflection").addEventListener("click", submitReflection);
+
+// Initial load
+loadPattern(currentPatternId);
+loadProgress();
+</script>
+
+</body>
+</html>

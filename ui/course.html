@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Select Course</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="screen center">
+    <h2>Select Your Course</h2>
+    <select id="course-select">
+      <option value="dsa" selected>Data Structures & Algorithms</option>
+      <option value="system-design">System Design</option>
+      <option value="lld">Low Level Design</option>
+      <option value="lld">Operating System </option>
+
+    </select>
+    <button onclick="proceedCourse()">Next</button>
+  </div>
+
+  <script>
+    function proceedCourse() {
+      const course = document.getElementById("course-select").value;
+      localStorage.setItem("userCourse", course);
+      window.location.href = "learning.html"; // Go to coding page
+    }
+  </script>
+</body>
+</html>
